@@ -1,0 +1,242 @@
+/* Design tokens — Modernist design system (see handoff spec).
+   Single accent, 0 radius everywhere, strong 2px dividers, Archivo for type. */
+:root {
+  --color-bg: #f3f2f2;
+  --color-text: #201e1d;
+  --color-divider: var(--color-neutral-300);
+
+  --color-accent: #ec3013;
+  --color-accent-100: hsl(9, 85%, 95%);
+  --color-accent-200: hsl(9, 85%, 89%);
+  --color-accent-300: hsl(9, 85%, 80%);
+  --color-accent-400: hsl(9, 85%, 65%);
+  --color-accent-500: #ec3013;
+  --color-accent-600: hsl(9, 80%, 44%);
+  --color-accent-700: hsl(9, 80%, 37%);
+  --color-accent-800: hsl(9, 75%, 29%);
+  --color-accent-900: hsl(9, 70%, 21%);
+
+  --color-neutral-100: hsl(30, 6%, 95%);
+  --color-neutral-200: hsl(30, 5%, 90%);
+  --color-neutral-300: hsl(30, 5%, 81%);
+  --color-neutral-400: hsl(30, 4%, 67%);
+  --color-neutral-500: hsl(30, 4%, 52%);
+  --color-neutral-600: hsl(28, 5%, 40%);
+  --color-neutral-700: hsl(26, 6%, 30%);
+  --color-neutral-800: hsl(24, 7%, 20%);
+  --color-neutral-900: #201e1d;
+
+  --font-heading: 'Archivo', system-ui, sans-serif;
+  --font-body: 'Archivo', system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-neutral-300); }
+
+a { color: var(--color-accent-700); }
+a:hover { color: var(--color-accent); }
+
+h1, h2, h3, h4 { font-family: var(--font-heading); }
+
+/* ---- Nav ---- */
+.nav {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+}
+.nav-brand {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+/* ---- Buttons ---- */
+.btn {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border: 2px solid var(--color-text);
+  background: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+  border-radius: 0;
+  text-align: left;
+  line-height: 1.2;
+}
+.btn:hover { background: var(--color-neutral-200); }
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--color-accent-700); border-color: var(--color-accent-700); }
+.btn-secondary {
+  background: var(--color-neutral-100);
+  border-color: var(--color-neutral-300);
+  color: var(--color-text);
+}
+.btn-secondary:hover { background: var(--color-neutral-200); }
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text);
+}
+.btn-ghost:hover { background: var(--color-neutral-200); }
+
+/* ---- Tags ---- */
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid var(--color-neutral-300);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
+}
+.tag-accent {
+  background: var(--color-accent);
+  color: #fff;
+  border-color: var(--color-accent);
+}
+
+/* ---- Fields / inputs ---- */
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-neutral-700);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.input {
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 9px 10px;
+  border: 2px solid var(--color-neutral-300);
+  background: #fff;
+  color: var(--color-text);
+  border-radius: 0;
+  width: 100%;
+}
+.input:focus { outline: none; border-color: var(--color-accent); }
+textarea.input { resize: vertical; font-family: var(--font-body); }
+
+/* ---- Segmented control ---- */
+.seg {
+  display: inline-flex;
+  border: 2px solid var(--color-neutral-300);
+  background: #fff;
+}
+.seg-opt {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-right: 2px solid var(--color-neutral-300);
+  white-space: nowrap;
+  user-select: none;
+}
+.seg-opt:last-child { border-right: none; }
+.seg-opt.active { background: var(--color-accent); color: #fff; }
+.seg-opt:not(.active):hover { background: var(--color-neutral-100); }
+
+/* ---- Card ---- */
+.card {
+  border: 2px solid var(--color-divider);
+  padding: var(--space-4);
+  background: var(--color-bg);
+}
+.card-kicker {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-neutral-700);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.card-title { font-family: var(--font-heading); font-weight: 700; }
+.card-body { font-size: 14px; }
+
+/* ---- Table ---- */
+.table { border-collapse: collapse; }
+.table th, .table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-neutral-200);
+  font-size: 13px;
+  vertical-align: middle;
+}
+.table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-neutral-700);
+  font-weight: 700;
+  border-bottom: 2px solid var(--color-divider);
+  white-space: nowrap;
+}
+
+/* ---- Dialog ---- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(32, 30, 29, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  z-index: 100;
+}
+.dialog {
+  background: var(--color-bg);
+  border: 2px solid var(--color-text);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-5);
+  width: 100%;
+}
+.dialog-title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: var(--space-4);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.hr { border: none; border-top: 2px solid var(--color-divider); margin: 0; }
+
+.grayscale { filter: grayscale(1); }
+
+@media (max-width: 720px) {
+  .nav { flex-wrap: wrap; gap: var(--space-2); }
+  .dash-cards { grid-template-columns: repeat(2, 1fr) !important; }
+  .dialog { max-width: 94vw !important; }
+  .dialog-body { grid-template-columns: 1fr !important; }
+}
