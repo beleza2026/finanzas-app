@@ -30,7 +30,7 @@ export default function FilterBar({
       style={{
         display: 'flex', flexWrap: 'wrap', gap: 'var(--space-4)', alignItems: 'flex-end',
         padding: 'var(--space-4) var(--space-5)', borderBottom: '2px solid var(--color-divider)',
-        background: 'var(--color-neutral-100)',
+        background: 'linear-gradient(90deg, var(--color-primary-100), var(--color-secondary-100))',
       }}
     >
       <div className="field" style={{ minWidth: 180 }}>

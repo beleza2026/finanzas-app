@@ -10,12 +10,12 @@ export default function OverdueBanner({ overdueCount }: Props) {
     <div
       style={{
         display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
-        padding: 'var(--space-3) var(--space-5)', background: 'var(--color-accent-100)',
-        borderBottom: '2px solid var(--color-accent)',
+        padding: 'var(--space-3) var(--space-5)', background: 'var(--color-danger-100)',
+        borderBottom: '2px solid var(--color-danger-600)',
       }}
     >
-      <AlertTriangle size={18} color="var(--color-accent-700)" strokeWidth={2} />
-      <span style={{ color: 'var(--color-accent-700)', fontWeight: 600 }}>
+      <AlertTriangle size={18} color="var(--color-danger-700)" strokeWidth={2} />
+      <span style={{ color: 'var(--color-danger-700)', fontWeight: 600 }}>
         {overdueCount} operación(es) "en curso" pasaron su fecha estimada — riesgo de atraso.
       </span>
     </div>

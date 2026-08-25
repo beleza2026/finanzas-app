@@ -1,25 +1,35 @@
 import { useMemo, useState } from 'react';
 import type {
-  Client, Currency, CurrencyFilter, Market, Operation, ProbScenario, RangeMonths, SortDir, SortField, View,
+  BudgetItem, Client, Currency, CurrencyFilter, Goals, IncomeItem, Market, Operation, ProbScenario, RangeMonths,
+  SortDir, SortField, View,
 } from './lib/types';
 import { useLocalStorageState } from './lib/useLocalStorageState';
 import { sampleOperations } from './lib/sampleData';
 import { useContextData } from './lib/useContextData';
-import { derivedRentValue, isOverdue, todayStr } from './lib/calculations';
+import { derivedRentValue, isOverdue, isUpcoming, todayStr } from './lib/calculations';
 import { buildClientsFromRows, parseSpreadsheet, type ColumnMap } from './lib/clientImport';
+import { exportToExcel } from './lib/exportExcel';
 
 import Nav from './components/Nav';
 import FilterBar from './components/FilterBar';
+import SearchBar from './components/SearchBar';
 import OverdueBanner from './components/OverdueBanner';
+import UpcomingBanner from './components/UpcomingBanner';
 import DashboardView from './components/DashboardView';
 import TableView from './components/TableView';
 import HistoricoView from './components/HistoricoView';
 import ContextoView from './components/ContextoView';
 import ClientesView from './components/ClientesView';
+import FinanzasView from './components/FinanzasView';
 import OperationModal from './components/OperationModal';
 
 const OPS_KEY = 'pipeline_inmobiliario_ops_v1';
 const CLIENTS_KEY = 'pipeline_inmobiliario_clientes_v1';
+const GOALS_KEY = 'pipeline_inmobiliario_metas_v1';
+const BUDGET_KEY = 'pipeline_inmobiliario_gastos_v1';
+const INCOME_KEY = 'pipeline_inmobiliario_ingresos_v1';
+
+const EMPTY_GOALS: Goals = { ARS: 0, USD: 0 };
 
 interface ImportState {
   mapping: boolean;
@@ -54,6 +64,9 @@ function blankOperation(): Operation {
 export default function App() {
   const [operations, setOperations] = useLocalStorageState<Operation[]>(OPS_KEY, sampleOperations);
   const [clients, setClients] = useLocalStorageState<Client[]>(CLIENTS_KEY, () => []);
+  const [goals, setGoals] = useLocalStorageState<Goals>(GOALS_KEY, () => EMPTY_GOALS);
+  const [budgetItems, setBudgetItems] = useLocalStorageState<BudgetItem[]>(BUDGET_KEY, () => []);
+  const [incomeItems, setIncomeItems] = useLocalStorageState<IncomeItem[]>(INCOME_KEY, () => []);
 
   const [view, setView] = useState<View>('dashboard');
   const [marketFilter, setMarketFilter] = useState<'all' | Market>('all');
@@ -73,6 +86,18 @@ export default function App() {
 
   const today = todayStr();
   const overdueCount = useMemo(() => operations.filter((o) => isOverdue(o, today)).length, [operations, today]);
+  const upcomingCount = useMemo(
+    () => operations.filter((o) => isUpcoming(o, today)).length,
+    [operations, today],
+  );
+
+  function handleExport() {
+    exportToExcel(operations, clients);
+  }
+
+  function setGoal(cur: Currency, value: number) {
+    setGoals((prev) => ({ ...prev, [cur]: value }));
+  }
 
   // ---- Operations CRUD ----
   function openNewOp() {
@@ -138,6 +163,28 @@ export default function App() {
     setClients((prev) => prev.filter((c) => c.id !== id));
   }
 
+  // ---- Finanzas personales ----
+  function addBudgetItem() {
+    setBudgetItems((prev) => [...prev, { id: 'bi' + Date.now(), category: '', budget: 0, spent: 0, currency: 'ARS' }]);
+  }
+  function updateBudgetItem(id: string, patch: Partial<BudgetItem>) {
+    setBudgetItems((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  }
+  function deleteBudgetItem(id: string) {
+    if (!window.confirm('¿Borrar este gasto?')) return;
+    setBudgetItems((prev) => prev.filter((b) => b.id !== id));
+  }
+  function addIncomeItem() {
+    setIncomeItems((prev) => [...prev, { id: 'in' + Date.now(), description: '', amount: 0, currency: 'ARS' }]);
+  }
+  function updateIncomeItem(id: string, patch: Partial<IncomeItem>) {
+    setIncomeItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  }
+  function deleteIncomeItem(id: string) {
+    if (!window.confirm('¿Borrar este ingreso?')) return;
+    setIncomeItems((prev) => prev.filter((i) => i.id !== id));
+  }
+
   // ---- Spreadsheet import ----
   function onFileSelected(file: File) {
     const reader = new FileReader();
@@ -166,7 +213,17 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Nav view={view} onChangeView={setView} />
+      <Nav view={view} onChangeView={setView} onExport={handleExport} />
+
+      <div style={{ display: 'flex', padding: 'var(--space-3) var(--space-5)', borderBottom: '2px solid var(--color-divider)', background: 'var(--color-primary-100)' }}>
+        <SearchBar
+          operations={operations}
+          clients={clients}
+          onOpenOperation={openDetail}
+          onGoToClientes={() => setView('clientes')}
+          onChangeView={setView}
+        />
+      </div>
 
       <FilterBar
         view={view}
@@ -184,6 +241,7 @@ export default function App() {
       />
 
       <OverdueBanner overdueCount={overdueCount} />
+      <UpcomingBanner upcomingCount={upcomingCount} />
 
       <div style={{ flex: 1, padding: 'var(--space-5)' }}>
         {view === 'dashboard' && (
@@ -193,6 +251,8 @@ export default function App() {
             probMin={probMin}
             currency={currency}
             rangeMonths={rangeMonths}
+            goals={goals}
+            onSetGoal={setGoal}
           />
         )}
         {view === 'table' && (
@@ -225,6 +285,18 @@ export default function App() {
             onColMapChange={onColMapChange}
             onCancelImport={cancelImport}
             onConfirmImport={confirmImport}
+          />
+        )}
+        {view === 'finanzas' && (
+          <FinanzasView
+            budgetItems={budgetItems}
+            incomeItems={incomeItems}
+            onAddBudgetItem={addBudgetItem}
+            onUpdateBudgetItem={updateBudgetItem}
+            onDeleteBudgetItem={deleteBudgetItem}
+            onAddIncomeItem={addIncomeItem}
+            onUpdateIncomeItem={updateIncomeItem}
+            onDeleteIncomeItem={deleteIncomeItem}
           />
         )}
       </div>

@@ -1,0 +1,16 @@
+{
+  "name": "Pipeline Inmobiliario",
+  "short_name": "Pipeline",
+  "description": "Proyección de ingresos inmobiliarios — pipeline personal (Argentina + Miami).",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#faf9fc",
+  "theme_color": "#6d28d9",
+  "orientation": "any",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -81,6 +81,23 @@ export function isOverdue(op: Pick<Operation, 'status' | 'expectedDate'>, today:
   return op.status === 'en_curso' && !!op.expectedDate && op.expectedDate < today;
 }
 
+export function addDays(dateStr: string, n: number): string {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Not overdue yet, but due within the next `days` (default 7) — a heads-up before it becomes overdue. */
+export function isUpcoming(
+  op: Pick<Operation, 'status' | 'expectedDate'>,
+  today: string = todayStr(),
+  days = 7,
+): boolean {
+  if (!['en_curso', 'negociacion', 'reservado'].includes(op.status)) return false;
+  if (!op.expectedDate || op.expectedDate < today) return false;
+  return op.expectedDate <= addDays(today, days);
+}
+
 /** Market + probability-scenario filter shared across dashboard/table/histórico. */
 export function passesFilters(
   op: Pick<Operation, 'market' | 'status' | 'probabilityPct'>,

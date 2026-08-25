@@ -40,8 +40,8 @@ export default function HistoricoView({ operations, marketFilter, probMin, curre
         actualFmt: fmtMoney(actual, currency),
         deviationLabel: devPct === null ? fmtMoney(deviation, currency) : (deviation >= 0 ? '+' : '') + devPct.toFixed(0) + '%',
         deviationStyle: deviation >= 0
-          ? { color: 'var(--color-accent-700)', fontWeight: 600 as const }
-          : { color: 'var(--color-neutral-700)' },
+          ? { color: 'var(--color-success-600)', fontWeight: 600 as const }
+          : { color: 'var(--color-danger-600)', fontWeight: 600 as const },
       };
     });
   }, [operations, marketFilter, probMin, currency, curMonth]);

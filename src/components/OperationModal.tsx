@@ -125,7 +125,7 @@ export default function OperationModal({ isNew, form, onChange, onSave, onCancel
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', fontSize: 14, color: 'var(--color-neutral-700)' }}>
             <span>Comisión bruta: <strong>{fmtMoney(grossCommission(form), form.currency)}</strong></span>
             <span>Comisión neta (tuya): <strong>{fmtMoney(netCommission(form), form.currency)}</strong></span>
-            <span>Ingreso ponderado: <strong style={{ color: 'var(--color-accent-700)' }}>{fmtMoney(weightedIncome(form), form.currency)}</strong></span>
+            <span>Ingreso ponderado: <strong style={{ color: 'var(--color-secondary-700)' }}>{fmtMoney(weightedIncome(form), form.currency)}</strong></span>
           </div>
         </div>
         <div className="dialog-actions">

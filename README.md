@@ -1,15 +1,27 @@
-# Pipeline Inmobiliario
+# Pipeline Inmobiliario (versión personal, uso en un solo dispositivo)
+
+> **Esta es la variante local, sin login ni backend** — pensada para usarla
+> vos desde un único dispositivo por vez. Incluye las mejoras de uso
+> personal (Finanzas, buscador, meta mensual, exportar a Excel, aviso de
+> vencimientos próximos) pero sin sincronizar entre dispositivos. Si más
+> adelante querés que los mismos datos aparezcan en el celu y la PC a la
+> vez, existe una variante hermana con login + Firebase
+> (`finanzas-app-personal`) que sí sincroniza. La versión original sin
+> estas mejoras, pensada para empaquetar/vender a otros usuarios, vive en
+> `finanzas-app`.
 
 App de uso individual para proyectar ingresos futuros de un negocio inmobiliario
 (Argentina + Miami). Carga operaciones en curso (venta / alquiler / alquiler
 temporario), calcula comisión bruta, comisión neta (después del % del
 martillero/inmobiliaria) e ingreso ponderado por probabilidad de cierre, agrupa
 por mes, separa por moneda (ARS/USD), y muestra dashboard, tabla editable,
-histórico de precisión, contexto de mercado (dólar, clima, fútbol, noticias) y
-una sección de clientes con importación desde Excel/CSV.
+histórico de precisión, contexto de mercado (dólar, clima, fútbol, noticias),
+clientes con importación desde Excel/CSV, y una sección de Finanzas personales
+(gastos con presupuesto, ingresos, saldo).
 
 Sin backend, sin cuentas — todo vive en el navegador (`localStorage`), por
-diseño.
+diseño. Cada dispositivo/navegador donde la abras tiene sus propios datos,
+independientes entre sí.
 
 ## Stack
 

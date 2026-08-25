@@ -48,7 +48,7 @@ export interface Client {
   note: string;
 }
 
-export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes';
+export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes' | 'finanzas';
 
 export type ProbScenario = 0 | 60 | 80;
 export type RangeMonths = 6 | 12;
@@ -56,5 +56,27 @@ export type SortField = 'probabilityPct' | 'expectedDate';
 export type SortDir = 'asc' | 'desc';
 export type CurrencyFilter = 'all' | Currency;
 
+/** Monthly income goal per currency — personal-use addition, not part of the original spec. */
+export type Goals = Record<Currency, number>;
+
 /** A new/edited operation while it's being drafted in the modal. */
 export type OperationDraft = Operation;
+
+// ---- Finanzas personales (personal-use addition) ----------------------------
+
+/** A recurring monthly expense category with its assigned budget and what's been spent so far. */
+export interface BudgetItem {
+  id: string;
+  category: string;
+  budget: number;
+  spent: number;
+  currency: Currency;
+}
+
+/** A personal income line (salary, commissions actually collected, etc). */
+export interface IncomeItem {
+  id: string;
+  description: string;
+  amount: number;
+  currency: Currency;
+}

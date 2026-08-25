@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { Currency, CurrencyFilter, Market, Operation, OperationStatus, ProbScenario, SortDir, SortField } from '../lib/types';
 import {
-  fmtMoney, grossCommission, isOverdue, MARKET_LABELS, netCommission, passesFilters, STATUS_LABELS, TYPE_LABELS,
-  weightedIncome,
+  fmtMoney, grossCommission, isOverdue, isUpcoming, MARKET_LABELS, netCommission, passesFilters, STATUS_LABELS,
+  TYPE_LABELS, weightedIncome,
 } from '../lib/calculations';
 
 interface Props {
@@ -21,6 +21,14 @@ interface Props {
 
 const STATUS_OPTIONS: OperationStatus[] = ['en_curso', 'negociacion', 'reservado', 'cobrada', 'caido'];
 const CURRENCIES: Currency[] = ['ARS', 'USD'];
+
+const STATUS_COLORS: Record<OperationStatus, string> = {
+  en_curso: 'var(--color-info-600)',
+  negociacion: 'var(--color-warning-600)',
+  reservado: 'var(--color-secondary-600)',
+  cobrada: 'var(--color-success-600)',
+  caido: 'var(--color-danger-600)',
+};
 
 export default function TableView({
   operations, marketFilter, probMin, tableCurrencyFilter,
@@ -92,12 +100,14 @@ export default function TableView({
           <tbody>
             {sortedOps.map((op) => {
               const overdue = isOverdue(op);
-              const rowStyle = op.status === 'caido' ? { opacity: 0.5 } : overdue ? { background: 'var(--color-accent-100)' } : {};
+              const upcoming = !overdue && isUpcoming(op);
+              const rowStyle = op.status === 'caido' ? { opacity: 0.5 } : overdue ? { background: 'var(--color-danger-100)' } : {};
               return (
                 <tr key={op.id} style={rowStyle}>
                   <td onClick={() => onOpenDetail(op)} style={{ cursor: 'pointer' }}>
                     {op.name}
                     {overdue && <span className="tag tag-accent" style={{ marginLeft: 6 }}>ATRASADA</span>}
+                    {upcoming && <span className="tag tag-warning" style={{ marginLeft: 6 }}>PRÓXIMA</span>}
                   </td>
                   <td>{op.ownerName || '—'}</td>
                   <td>{TYPE_LABELS[op.type]}</td>
@@ -134,20 +144,23 @@ export default function TableView({
                     />
                   </td>
                   <td>
-                    <select
-                      className="input" style={{ padding: '4px 6px' }}
-                      value={op.status}
-                      onChange={(e) => onUpdateOp(op.id, { status: e.target.value as OperationStatus })}
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-                      ))}
-                    </select>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 999, background: STATUS_COLORS[op.status], flexShrink: 0 }} />
+                      <select
+                        className="input" style={{ padding: '4px 6px' }}
+                        value={op.status}
+                        onChange={(e) => onUpdateOp(op.id, { status: e.target.value as OperationStatus })}
+                      >
+                        {STATUS_OPTIONS.map((s) => (
+                          <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                        ))}
+                      </select>
+                    </div>
                   </td>
                   <td>{fmtMoney(weightedIncome(op), op.currency)}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <button className="btn btn-ghost" style={{ padding: '4px 8px' }} onClick={() => onOpenDetail(op)}>Ver</button>
-                    <button className="btn btn-ghost" style={{ padding: '4px 8px', color: 'var(--color-accent-700)' }} onClick={() => onDeleteOp(op.id)}>Borrar</button>
+                    <button className="btn btn-ghost" style={{ padding: '4px 8px', color: 'var(--color-danger-700)' }} onClick={() => onDeleteOp(op.id)}>Borrar</button>
                   </td>
                 </tr>
               );
@@ -158,15 +171,23 @@ export default function TableView({
 
       <div className="hr" style={{ marginTop: 'var(--space-4)', marginBottom: 'var(--space-3)' }} />
       <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap' }}>
-        {tableTotalsByCurrency.map((t) => (
-          <div className="card" key={t.currency} style={{ minWidth: 260 }}>
-            <div className="card-kicker">Totales {t.currency}</div>
-            <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span>Optimista: <strong>{t.optimistaFmt}</strong></span>
-              <span>Realista: <strong style={{ color: 'var(--color-accent-700)' }}>{t.realistaFmt}</strong></span>
+        {tableTotalsByCurrency.map((t) => {
+          const isArs = t.currency === 'ARS';
+          const color = isArs ? 'var(--color-primary-600)' : 'var(--color-secondary-600)';
+          const colorBg = isArs ? 'var(--color-primary-100)' : 'var(--color-secondary-100)';
+          return (
+            <div
+              className="stat-card" key={t.currency}
+              style={{ minWidth: 260, '--stat-color': color, '--stat-color-bg': colorBg } as React.CSSProperties}
+            >
+              <div className="card-kicker">Totales {t.currency}</div>
+              <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+                <span>Optimista: <strong style={{ fontFamily: 'var(--font-mono)' }}>{t.optimistaFmt}</strong></span>
+                <span>Realista: <strong style={{ color: 'var(--color-secondary-700)', fontFamily: 'var(--font-mono)' }}>{t.realistaFmt}</strong></span>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

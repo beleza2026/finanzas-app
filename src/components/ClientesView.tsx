@@ -100,7 +100,7 @@ export default function ClientesView({
                 <td><input className="input" type="text" style={{ padding: '4px 6px' }} value={c.email} onChange={(e) => onUpdateClient(c.id, { email: e.target.value })} /></td>
                 <td><input className="input" type="text" style={{ padding: '4px 6px' }} value={c.interest} onChange={(e) => onUpdateClient(c.id, { interest: e.target.value })} /></td>
                 <td><input className="input" type="text" style={{ padding: '4px 6px' }} value={c.note} onChange={(e) => onUpdateClient(c.id, { note: e.target.value })} /></td>
-                <td><button className="btn btn-ghost" style={{ padding: '4px 8px', color: 'var(--color-accent-700)' }} onClick={() => onDeleteClient(c.id)}>Borrar</button></td>
+                <td><button className="btn btn-ghost" style={{ padding: '4px 8px', color: 'var(--color-danger-700)' }} onClick={() => onDeleteClient(c.id)}>Borrar</button></td>
               </tr>
             ))}
           </tbody>
