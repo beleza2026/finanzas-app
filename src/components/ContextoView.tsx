@@ -63,10 +63,13 @@ export default function ContextoView({ data }: Props) {
           )}
           {!futbol.loading && !futbol.error && (
             <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>HOY — PRIMERA DIVISIÓN</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>HOY — CON EQUIPOS ARGENTINOS</div>
               {futbol.data.todayMatches.length === 0 && <span style={{ fontSize: 13 }}>Sin partidos hoy.</span>}
               {futbol.data.todayMatches.map((m, i) => (
-                <span key={i} style={{ fontSize: 13 }}>{m.home} vs {m.away}{m.time ? ` — ${m.time}` : ''}</span>
+                <span key={i} style={{ fontSize: 13 }}>
+                  {m.home} vs {m.away}{m.time ? ` — ${m.time}` : ''}
+                  <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--color-neutral-700)' }}>({m.competition})</span>
+                </span>
               ))}
               <div className="hr" style={{ margin: '4px 0' }} />
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>PRÓXIMO DE INDEPENDIENTE</div>

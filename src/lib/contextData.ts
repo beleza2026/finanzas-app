@@ -54,6 +54,7 @@ export interface TodayMatch {
   home: string;
   away: string;
   time: string;
+  competition: string;
 }
 
 export interface IndependienteNext {
@@ -82,20 +83,59 @@ interface SportsDbTeam {
   strCountry: string;
 }
 
-export async function fetchFutbol(): Promise<FutbolData> {
-  const today = todayStr();
+// Copa Libertadores y Copa Sudamericana son torneos de clubes de todo Sudamérica:
+// la mayoría de los partidos del día NO tienen equipos argentinos. Por eso se
+// filtran por club, no alcanza con filtrar por torneo.
+const ARGENTINE_CLUB_TOKENS = [
+  'river plate', 'boca juniors', 'racing club', 'racing', 'independiente rivadavia', 'independiente',
+  'san lorenzo', 'velez sarsfield', 'velez', 'talleres', 'estudiantes', 'rosario central', 'argentinos juniors',
+  'godoy cruz', 'instituto', 'barracas central', 'central cordoba', 'platense', 'huracan',
+  'defensa y justicia', 'newell', 'tigre', 'banfield', 'lanus', 'gimnasia', 'union santa fe',
+  'sarmiento', 'belgrano', 'atletico tucuman', 'deportivo riestra', 'aldosivi', 'san martin de san juan',
+];
+
+function stripAccents(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+function isArgentineClub(name: string): boolean {
+  const n = stripAccents(name).toLowerCase();
+  return ARGENTINE_CLUB_TOKENS.some((token) => n.includes(token));
+}
+
+async function fetchLeagueDayMatches(leagueQuery: string, today: string, competition: string): Promise<TodayMatch[]> {
   const res = await fetch(
-    'https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=' +
-      today +
-      '&l=' +
-      encodeURIComponent('Argentine Primera Division'),
+    'https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=' + today + '&l=' + encodeURIComponent(leagueQuery),
   );
   const data: { events?: SportsDbEvent[] } = await res.json();
-  const todayMatches: TodayMatch[] = (data.events ?? []).map((e) => ({
+  return (data.events ?? []).map((e) => ({
     home: e.strHomeTeam,
     away: e.strAwayTeam,
     time: e.strTime ? e.strTime.slice(0, 5) : '',
+    competition,
   }));
+}
+
+export async function fetchFutbol(): Promise<FutbolData> {
+  const today = todayStr();
+
+  // Primera División: todos los partidos del día. Libertadores y Sudamericana son
+  // continentales, así que se piden aparte y se filtran a los que juega algún equipo argentino.
+  const [primera, libertadores, sudamericana] = await Promise.allSettled([
+    fetchLeagueDayMatches('Argentine Primera Division', today, 'Primera División'),
+    fetchLeagueDayMatches('4501', today, 'Copa Libertadores'),
+    fetchLeagueDayMatches('4724', today, 'Copa Sudamericana'),
+  ]);
+
+  const todayMatches: TodayMatch[] = [
+    ...(primera.status === 'fulfilled' ? primera.value : []),
+    ...(libertadores.status === 'fulfilled'
+      ? libertadores.value.filter((m) => isArgentineClub(m.home) || isArgentineClub(m.away))
+      : []),
+    ...(sudamericana.status === 'fulfilled'
+      ? sudamericana.value.filter((m) => isArgentineClub(m.home) || isArgentineClub(m.away))
+      : []),
+  ];
 
   let independienteNext: IndependienteNext | null = null;
   const teamRes = await fetch(

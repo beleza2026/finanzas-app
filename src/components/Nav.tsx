@@ -1,4 +1,4 @@
-import { LayoutDashboard, Table2, History, Globe, Users, Wallet, Download, LogOut, Building2 } from 'lucide-react';
+import { LayoutDashboard, Table2, History, Globe, Users, Wallet, Compass, Download, LogOut, Building2 } from 'lucide-react';
 import type { View } from '../lib/types';
 
 const TABS: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
@@ -8,6 +8,7 @@ const TABS: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
   { key: 'contexto', label: 'Contexto', icon: Globe },
   { key: 'clientes', label: 'Clientes', icon: Users },
   { key: 'finanzas', label: 'Finanzas', icon: Wallet },
+  { key: 'buscador', label: 'Buscador', icon: Compass },
 ];
 
 interface Props {

@@ -21,6 +21,7 @@ import HistoricoView from './components/HistoricoView';
 import ContextoView from './components/ContextoView';
 import ClientesView from './components/ClientesView';
 import FinanzasView from './components/FinanzasView';
+import RadarView from './components/RadarView';
 import OperationModal from './components/OperationModal';
 
 const OPS_KEY = 'pipeline_inmobiliario_ops_v1';
@@ -299,6 +300,7 @@ export default function App() {
             onDeleteIncomeItem={deleteIncomeItem}
           />
         )}
+        {view === 'buscador' && <RadarView />}
       </div>
 
       {modal.open && modal.form && (

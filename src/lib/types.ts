@@ -48,7 +48,7 @@ export interface Client {
   note: string;
 }
 
-export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes' | 'finanzas';
+export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes' | 'finanzas' | 'buscador';
 
 export type ProbScenario = 0 | 60 | 80;
 export type RangeMonths = 6 | 12;
