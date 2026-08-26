@@ -24,6 +24,21 @@ export function lastMonths(n: number, endYm: string = todayStr().slice(0, 7)): s
   return out;
 }
 
+/** Rango de meses fijo para la solapa Finanzas — Agosto 2026 a Agosto 2027, a pedido. */
+export const FINANCE_RANGE_START = '2026-08';
+export const FINANCE_RANGE_END = '2027-08';
+
+/** Todos los meses ('YYYY-MM') entre `startYm` y `endYm`, ambos incluidos, ascendente. */
+export function monthsInRange(startYm: string, endYm: string): string[] {
+  const out: string[] = [];
+  let cur = startYm;
+  while (cur <= endYm) {
+    out.push(cur);
+    cur = addMonths(cur, 1);
+  }
+  return out;
+}
+
 export function lineAmount(item: FinanceLineItem, ym: string): number {
   return item.amountsByMonth[ym] || 0;
 }
