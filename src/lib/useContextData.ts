@@ -19,7 +19,7 @@ export interface ContextDataState {
   news: AsyncSlice<NewsItem[]> & { sourceLabel: string };
 }
 
-const EMPTY_FUTBOL: FutbolData = { todayMatches: [], independienteNext: null, standings: [] };
+const EMPTY_FUTBOL: FutbolData = { todayMatches: [], independienteNext: null };
 const EMPTY_F1: F1Data = { nextRace: null, driverStandings: [], constructorStandings: [] };
 
 const INITIAL: ContextDataState = {

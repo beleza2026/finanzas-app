@@ -65,24 +65,24 @@ export interface IndependienteNext {
   competition: string;
 }
 
-export interface StandingRow {
-  rank: number;
-  team: string;
-  played: number;
-  points: number;
-  goalDiff: number;
-  /** 'Zona A' | 'Zona B' | 'Sin clasificar' — ver ZONA_A_TEAMS/ZONA_B_TEAMS. */
-  zone: string;
-}
-
 export interface FutbolData {
   todayMatches: TodayMatch[];
   independienteNext: IndependienteNext | null;
-  standings: StandingRow[];
 }
 
 export const FUTBOL_FALLBACK_LINK = 'https://www.promiedos.com.ar/primera';
-/** No hay API gratuita confiable para la tabla anual (es una construcción propia de AFA, no un torneo de TheSportsDB) — se linkea afuera en vez de inventar números. */
+/**
+ * Tabla de posiciones — después de 3 intentos de traerla por API (TheSportsDB no modela
+ * el formato de dos zonas de la Liga Profesional 2026, y no hay forma de verificar desde
+ * este entorno si sus datos están al día), se linkea directo a fuentes que sí la tienen
+ * bien y en vivo, en vez de seguir arriesgando mostrar algo mal armado como si fuera correcto.
+ */
+export const STANDINGS_LINKS = [
+  { label: 'Promiedos', url: 'https://www.promiedos.com.ar/primera' },
+  { label: 'ESPN', url: 'https://www.espn.com.ar/futbol/posiciones/_/liga/arg.1' },
+  { label: 'TyC Sports', url: 'https://www.tycsports.com/futbol/liga-profesional' },
+];
+/** No hay API gratuita confiable para la tabla anual (es una construcción propia de AFA, no un torneo de TheSportsDB). */
 export const TABLA_ANUAL_LINK = 'https://www.promiedos.com.ar/primera';
 
 interface SportsDbEvent {
@@ -97,69 +97,10 @@ interface SportsDbTeam {
   strTeam: string;
   strCountry: string;
 }
-interface SportsDbStandingRow {
-  intRank: string;
-  strTeam: string;
-  intPlayed: string;
-  intPoints: string;
-  intGoalDifference: string;
-  /** Some TheSportsDB competitions tag each row with its group; Argentina's Primera usually doesn't. */
-  strGroup?: string;
-}
 
-const PRIMERA_LEAGUE_ID = '4406';
 const COPA_ARGENTINA_ID = '4500';
 const LIBERTADORES_ID = '4501';
 const SUDAMERICANA_ID = '4724';
-
-/**
- * Torneo Apertura 2026 (Liga Profesional AFA) se juega en dos zonas de 15 equipos —
- * TheSportsDB no modela esa estructura, así que la tabla que devuelve se reparte acá
- * usando el sorteo oficial de zonas (AFA, dic. 2025). Cualquier equipo que no matchee
- * ninguna de las dos listas queda en "Sin clasificar" en vez de asignarse a ciegas.
- */
-const ZONA_A_TEAMS = [
-  'Platense', 'Defensa y Justicia', 'Central Córdoba', 'Lanús', 'Deportivo Riestra', 'Talleres',
-  'Boca Juniors', 'Estudiantes de La Plata', 'Instituto', 'Gimnasia de Mendoza', 'San Lorenzo',
-  'Independiente', "Newell's Old Boys", 'Unión', 'Vélez Sarsfield',
-];
-const ZONA_B_TEAMS = [
-  'Argentinos Juniors', 'Aldosivi', 'Atlético Tucumán', 'Banfield', 'Barracas Central', 'Belgrano',
-  'River Plate', 'Gimnasia y Esgrima La Plata', 'Estudiantes de Río Cuarto', 'Independiente Rivadavia',
-  'Huracán', 'Racing Club', 'Rosario Central', 'Sarmiento', 'Tigre',
-];
-
-function normalizeTeamName(s: string): string {
-  return s
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
-const ZONA_A_NORM = ZONA_A_TEAMS.map(normalizeTeamName);
-const ZONA_B_NORM = ZONA_B_TEAMS.map(normalizeTeamName);
-
-function matchesRoster(normTeam: string, roster: string[]): boolean {
-  return roster.some((r) => r === normTeam || r.includes(normTeam) || normTeam.includes(r));
-}
-
-function classifyZone(teamName: string, apiGroup?: string): string {
-  if (apiGroup) {
-    const g = apiGroup.trim().toLowerCase();
-    if (/\bzona\s*a\b|\bgroup\s*a\b|^a$/.test(g)) return 'Zona A';
-    if (/\bzona\s*b\b|\bgroup\s*b\b|^b$/.test(g)) return 'Zona B';
-  }
-  const n = normalizeTeamName(teamName);
-  // Exact matches first, checked across both zones before any substring fallback — a couple of
-  // clubs share a short name across zones (e.g. two "Gimnasia"), so resolving by exact name
-  // first avoids the zone-checked-first order silently deciding an ambiguous case.
-  if (ZONA_A_NORM.includes(n)) return 'Zona A';
-  if (ZONA_B_NORM.includes(n)) return 'Zona B';
-  if (matchesRoster(n, ZONA_A_NORM)) return 'Zona A';
-  if (matchesRoster(n, ZONA_B_NORM)) return 'Zona B';
-  return 'Sin clasificar';
-}
 
 async function fetchLeagueDayMatches(leagueQuery: string, today: string, competition: string): Promise<TodayMatch[]> {
   const res = await fetch(
@@ -200,29 +141,14 @@ async function filterArgentineMatches(matches: TodayMatch[]): Promise<TodayMatch
   return matches.filter((_, i) => isArIndex[i]);
 }
 
-async function fetchStandings(leagueId: string, season: string): Promise<StandingRow[]> {
-  const res = await fetch('https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=' + leagueId + '&s=' + season);
-  const data: { table?: SportsDbStandingRow[] } = await res.json();
-  return (data.table ?? []).map((r) => ({
-    rank: Number(r.intRank),
-    team: r.strTeam,
-    played: Number(r.intPlayed),
-    points: Number(r.intPoints),
-    goalDiff: Number(r.intGoalDifference),
-    zone: classifyZone(r.strTeam, r.strGroup),
-  }));
-}
-
 export async function fetchFutbol(): Promise<FutbolData> {
   const today = todayStr();
-  const season = String(new Date().getFullYear());
 
-  const [primera, copaArgentina, libertadores, sudamericana, standingsRes] = await Promise.allSettled([
+  const [primera, copaArgentina, libertadores, sudamericana] = await Promise.allSettled([
     fetchLeagueDayMatches('Argentine Primera Division', today, 'Primera División'),
     fetchLeagueDayMatches(COPA_ARGENTINA_ID, today, 'Copa Argentina'),
     fetchLeagueDayMatches(LIBERTADORES_ID, today, 'Copa Libertadores'),
     fetchLeagueDayMatches(SUDAMERICANA_ID, today, 'Copa Sudamericana'),
-    fetchStandings(PRIMERA_LEAGUE_ID, season),
   ]);
 
   // Si las cuatro fuentes de partidos del día fallaron (red caída, no un día sin partidos),
@@ -272,7 +198,7 @@ export async function fetchFutbol(): Promise<FutbolData> {
     // deja independienteNext en null — no es crítico
   }
 
-  return { todayMatches, independienteNext, standings: standingsRes.status === 'fulfilled' ? standingsRes.value : [] };
+  return { todayMatches, independienteNext };
 }
 
 // --- Fórmula 1 ---------------------------------------------------------------
