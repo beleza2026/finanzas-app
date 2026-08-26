@@ -82,30 +82,52 @@ export default function ContextoView({ data }: Props) {
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>PRÓXIMO DE INDEPENDIENTE</div>
             <span style={{ fontSize: 13 }}>{independienteText}</span>
 
-            {futbol.data.standings.length > 0 && (
-              <>
-                <div className="hr" style={{ margin: '4px 0' }} />
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>TABLA DE POSICIONES — PRIMERA DIVISIÓN</div>
-                <div style={{ overflowX: 'auto' }}>
-                  <table className="table" style={{ width: '100%', minWidth: 360 }}>
-                    <thead>
-                      <tr><th>#</th><th>Equipo</th><th>PJ</th><th>Dif.</th><th>Pts</th></tr>
-                    </thead>
-                    <tbody>
-                      {futbol.data.standings.map((r) => (
-                        <tr key={r.rank}>
-                          <td>{r.rank}</td>
-                          <td>{r.team}</td>
-                          <td>{r.played}</td>
-                          <td>{r.goalDiff > 0 ? '+' : ''}{r.goalDiff}</td>
-                          <td style={{ fontWeight: 700 }}>{r.points}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            {futbol.data.standings.length > 0 && (() => {
+              const zonaA = futbol.data.standings.filter((r) => r.zone === 'Zona A').sort((a, b) => a.rank - b.rank);
+              const zonaB = futbol.data.standings.filter((r) => r.zone === 'Zona B').sort((a, b) => a.rank - b.rank);
+              const sinClasificar = futbol.data.standings.filter((r) => r.zone === 'Sin clasificar');
+              const ZoneTable = ({ title, rows }: { title: string; rows: typeof zonaA }) => (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', marginBottom: 6 }}>{title}</div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="table" style={{ width: '100%', minWidth: 260 }}>
+                      <thead>
+                        <tr><th>#</th><th>Equipo</th><th>PJ</th><th>Dif.</th><th>Pts</th></tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.team}>
+                            <td>{r.rank}</td>
+                            <td>{r.team}</td>
+                            <td>{r.played}</td>
+                            <td>{r.goalDiff > 0 ? '+' : ''}{r.goalDiff}</td>
+                            <td style={{ fontWeight: 700 }}>{r.points}</td>
+                          </tr>
+                        ))}
+                        {rows.length === 0 && <tr><td colSpan={5} style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>Sin datos.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </>
-            )}
+              );
+              return (
+                <>
+                  <div className="hr" style={{ margin: '4px 0' }} />
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
+                    TABLA DE POSICIONES — TORNEO APERTURA 2026, DOS ZONAS
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-4)' }}>
+                    <ZoneTable title="ZONA A" rows={zonaA} />
+                    <ZoneTable title="ZONA B" rows={zonaB} />
+                  </div>
+                  {sinClasificar.length > 0 && (
+                    <span style={{ fontSize: 11, color: 'var(--color-neutral-600)' }}>
+                      Sin poder ubicar en una zona: {sinClasificar.map((r) => r.team).join(', ')}.
+                    </span>
+                  )}
+                </>
+              );
+            })()}
             <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>
               Tabla anual (no disponible por API — es un cálculo propio de AFA):{' '}
               <a href={TABLA_ANUAL_LINK} target="_blank" rel="noopener noreferrer">verla en Promiedos</a>
@@ -138,7 +160,7 @@ export default function ContextoView({ data }: Props) {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-4)', marginTop: 4 }}>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', marginBottom: 6 }}>PILOTOS (TOP 10)</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', marginBottom: 6 }}>PILOTOS</div>
                 <div style={{ overflowX: 'auto' }}>
                   <table className="table" style={{ width: '100%', minWidth: 240 }}>
                     <thead><tr><th>#</th><th>Piloto</th><th>Pts</th></tr></thead>
