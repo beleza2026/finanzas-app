@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type {
-  BudgetItem, Client, Currency, CurrencyFilter, Goals, IncomeItem, Market, Operation, ProbScenario, RangeMonths,
+  Client, Currency, CurrencyFilter, FinanceLineItem, Goals, Market, Operation, ProbScenario, RangeMonths,
   SortDir, SortField, View,
 } from './lib/types';
 import { useLocalStorageState } from './lib/useLocalStorageState';
@@ -9,6 +9,7 @@ import { useContextData } from './lib/useContextData';
 import { derivedRentValue, isOverdue, isUpcoming, todayStr } from './lib/calculations';
 import { buildClientsFromRows, parseSpreadsheet, type ColumnMap } from './lib/clientImport';
 import { exportToExcel } from './lib/exportExcel';
+import { seedExpenseLines, setLineAmount } from './lib/financeData';
 
 import Nav from './components/Nav';
 import FilterBar from './components/FilterBar';
@@ -27,8 +28,8 @@ import OperationModal from './components/OperationModal';
 const OPS_KEY = 'pipeline_inmobiliario_ops_v1';
 const CLIENTS_KEY = 'pipeline_inmobiliario_clientes_v1';
 const GOALS_KEY = 'pipeline_inmobiliario_metas_v1';
-const BUDGET_KEY = 'pipeline_inmobiliario_gastos_v1';
-const INCOME_KEY = 'pipeline_inmobiliario_ingresos_v1';
+const EXPENSE_LINES_KEY = 'pipeline_inmobiliario_gastos_v2';
+const INCOME_LINES_KEY = 'pipeline_inmobiliario_ingresos_v2';
 
 const EMPTY_GOALS: Goals = { ARS: 0, USD: 0 };
 
@@ -66,8 +67,8 @@ export default function App() {
   const [operations, setOperations] = useLocalStorageState<Operation[]>(OPS_KEY, sampleOperations);
   const [clients, setClients] = useLocalStorageState<Client[]>(CLIENTS_KEY, () => []);
   const [goals, setGoals] = useLocalStorageState<Goals>(GOALS_KEY, () => EMPTY_GOALS);
-  const [budgetItems, setBudgetItems] = useLocalStorageState<BudgetItem[]>(BUDGET_KEY, () => []);
-  const [incomeItems, setIncomeItems] = useLocalStorageState<IncomeItem[]>(INCOME_KEY, () => []);
+  const [expenseLines, setExpenseLines] = useLocalStorageState<FinanceLineItem[]>(EXPENSE_LINES_KEY, seedExpenseLines);
+  const [incomeLines, setIncomeLines] = useLocalStorageState<FinanceLineItem[]>(INCOME_LINES_KEY, () => []);
 
   const [view, setView] = useState<View>('dashboard');
   const [marketFilter, setMarketFilter] = useState<'all' | Market>('all');
@@ -164,26 +165,32 @@ export default function App() {
     setClients((prev) => prev.filter((c) => c.id !== id));
   }
 
-  // ---- Finanzas personales ----
-  function addBudgetItem() {
-    setBudgetItems((prev) => [...prev, { id: 'bi' + Date.now(), category: '', budget: 0, spent: 0, currency: 'ARS' }]);
+  // ---- Finanzas personales (grilla mensual) ----
+  function setExpenseAmount(id: string, ym: string, value: number) {
+    setExpenseLines((prev) => setLineAmount(prev, id, ym, value));
   }
-  function updateBudgetItem(id: string, patch: Partial<BudgetItem>) {
-    setBudgetItems((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  function updateExpenseLine(id: string, patch: Partial<Pick<FinanceLineItem, 'label' | 'currency'>>) {
+    setExpenseLines((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   }
-  function deleteBudgetItem(id: string) {
+  function addExpenseLine() {
+    setExpenseLines((prev) => [...prev, { id: 'ex' + Date.now(), label: '', currency: 'ARS', fixed: false, amountsByMonth: {} }]);
+  }
+  function deleteExpenseLine(id: string) {
     if (!window.confirm('¿Borrar este gasto?')) return;
-    setBudgetItems((prev) => prev.filter((b) => b.id !== id));
+    setExpenseLines((prev) => prev.filter((it) => it.id !== id));
   }
-  function addIncomeItem() {
-    setIncomeItems((prev) => [...prev, { id: 'in' + Date.now(), description: '', amount: 0, currency: 'ARS' }]);
+  function setIncomeAmount(id: string, ym: string, value: number) {
+    setIncomeLines((prev) => setLineAmount(prev, id, ym, value));
   }
-  function updateIncomeItem(id: string, patch: Partial<IncomeItem>) {
-    setIncomeItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  function updateIncomeLine(id: string, patch: Partial<Pick<FinanceLineItem, 'label' | 'currency'>>) {
+    setIncomeLines((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   }
-  function deleteIncomeItem(id: string) {
+  function addIncomeLine() {
+    setIncomeLines((prev) => [...prev, { id: 'in' + Date.now(), label: '', currency: 'ARS', fixed: false, amountsByMonth: {} }]);
+  }
+  function deleteIncomeLine(id: string) {
     if (!window.confirm('¿Borrar este ingreso?')) return;
-    setIncomeItems((prev) => prev.filter((i) => i.id !== id));
+    setIncomeLines((prev) => prev.filter((it) => it.id !== id));
   }
 
   // ---- Spreadsheet import ----
@@ -290,14 +297,17 @@ export default function App() {
         )}
         {view === 'finanzas' && (
           <FinanzasView
-            budgetItems={budgetItems}
-            incomeItems={incomeItems}
-            onAddBudgetItem={addBudgetItem}
-            onUpdateBudgetItem={updateBudgetItem}
-            onDeleteBudgetItem={deleteBudgetItem}
-            onAddIncomeItem={addIncomeItem}
-            onUpdateIncomeItem={updateIncomeItem}
-            onDeleteIncomeItem={deleteIncomeItem}
+            operations={operations}
+            expenseLines={expenseLines}
+            incomeLines={incomeLines}
+            onSetExpenseAmount={setExpenseAmount}
+            onUpdateExpenseLine={updateExpenseLine}
+            onAddExpenseLine={addExpenseLine}
+            onDeleteExpenseLine={deleteExpenseLine}
+            onSetIncomeAmount={setIncomeAmount}
+            onUpdateIncomeLine={updateIncomeLine}
+            onAddIncomeLine={addIncomeLine}
+            onDeleteIncomeLine={deleteIncomeLine}
           />
         )}
         {view === 'buscador' && <RadarView />}

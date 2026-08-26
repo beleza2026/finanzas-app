@@ -64,19 +64,16 @@ export type OperationDraft = Operation;
 
 // ---- Finanzas personales (personal-use addition) ----------------------------
 
-/** A recurring monthly expense category with its assigned budget and what's been spent so far. */
-export interface BudgetItem {
+/**
+ * One row of the monthly finance grid (an expense category or a manual income
+ * line) with its amount tracked per month ('YYYY-MM' -> amount). `fixed` rows
+ * are the standing categories seeded on first use — always present, not
+ * deletable, label locked; non-fixed rows are freely added/renamed/deleted.
+ */
+export interface FinanceLineItem {
   id: string;
-  category: string;
-  budget: number;
-  spent: number;
+  label: string;
   currency: Currency;
-}
-
-/** A personal income line (salary, commissions actually collected, etc). */
-export interface IncomeItem {
-  id: string;
-  description: string;
-  amount: number;
-  currency: Currency;
+  fixed: boolean;
+  amountsByMonth: Record<string, number>;
 }
