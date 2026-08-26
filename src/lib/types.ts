@@ -48,7 +48,7 @@ export interface Client {
   note: string;
 }
 
-export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes' | 'finanzas' | 'buscador';
+export type View = 'dashboard' | 'table' | 'historico' | 'contexto' | 'clientes' | 'finanzas' | 'buscador' | 'calendario';
 
 export type ProbScenario = 0 | 60 | 80;
 export type RangeMonths = 6 | 12;
@@ -65,15 +65,27 @@ export type OperationDraft = Operation;
 // ---- Finanzas personales (personal-use addition) ----------------------------
 
 /**
- * One row of the monthly finance grid (an expense category or a manual income
- * line) with its amount tracked per month ('YYYY-MM' -> amount). `fixed` rows
- * are the standing categories seeded on first use — always present, not
- * deletable, label locked; non-fixed rows are freely added/renamed/deleted.
+ * A standing (recurring) expense or income category — always present every
+ * month, label locked, not deletable. Amount (and, for expenses, budget) is
+ * tracked per month ('YYYY-MM' -> value), so the same category can carry a
+ * different actual/budget in each month.
  */
 export interface FinanceLineItem {
   id: string;
   label: string;
   currency: Currency;
-  fixed: boolean;
   amountsByMonth: Record<string, number>;
+  /** Planned amount per month — expense categories only; unused (stays empty) on income lines. */
+  budgetsByMonth: Record<string, number>;
+}
+
+/**
+ * A one-off expense/income row that belongs to a single month only — added
+ * from that month's tab, never shown on other months, freely renamed/deleted.
+ */
+export interface MonthExtraItem {
+  id: string;
+  label: string;
+  currency: Currency;
+  amount: number;
 }

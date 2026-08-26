@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
-  Client, Currency, CurrencyFilter, FinanceLineItem, Goals, Market, Operation, ProbScenario, RangeMonths,
-  SortDir, SortField, View,
+  Client, Currency, CurrencyFilter, FinanceLineItem, Goals, Market, MonthExtraItem, Operation, ProbScenario,
+  RangeMonths, SortDir, SortField, View,
 } from './lib/types';
 import { useLocalStorageState } from './lib/useLocalStorageState';
 import { sampleOperations } from './lib/sampleData';
@@ -9,7 +9,10 @@ import { useContextData } from './lib/useContextData';
 import { derivedRentValue, isOverdue, isUpcoming, todayStr } from './lib/calculations';
 import { buildClientsFromRows, parseSpreadsheet, type ColumnMap } from './lib/clientImport';
 import { exportToExcel } from './lib/exportExcel';
-import { seedExpenseLines, setLineAmount } from './lib/financeData';
+import {
+  ensureFixedCategories, FIXED_EXPENSE_CATEGORIES, FIXED_INCOME_CATEGORIES,
+  seedExpenseLines, seedIncomeLines, setLineAmount, setLineBudget,
+} from './lib/financeData';
 
 import Nav from './components/Nav';
 import FilterBar from './components/FilterBar';
@@ -23,13 +26,16 @@ import ContextoView from './components/ContextoView';
 import ClientesView from './components/ClientesView';
 import FinanzasView from './components/FinanzasView';
 import RadarView from './components/RadarView';
+import CalendarioView from './components/CalendarioView';
 import OperationModal from './components/OperationModal';
 
 const OPS_KEY = 'pipeline_inmobiliario_ops_v1';
 const CLIENTS_KEY = 'pipeline_inmobiliario_clientes_v1';
 const GOALS_KEY = 'pipeline_inmobiliario_metas_v1';
-const EXPENSE_LINES_KEY = 'pipeline_inmobiliario_gastos_v2';
-const INCOME_LINES_KEY = 'pipeline_inmobiliario_ingresos_v2';
+const EXPENSE_LINES_KEY = 'pipeline_inmobiliario_gastos_v3';
+const INCOME_LINES_KEY = 'pipeline_inmobiliario_ingresos_v3';
+const EXTRA_EXPENSES_KEY = 'pipeline_inmobiliario_gastos_extra_v1';
+const EXTRA_INCOME_KEY = 'pipeline_inmobiliario_ingresos_extra_v1';
 
 const EMPTY_GOALS: Goals = { ARS: 0, USD: 0 };
 
@@ -68,7 +74,19 @@ export default function App() {
   const [clients, setClients] = useLocalStorageState<Client[]>(CLIENTS_KEY, () => []);
   const [goals, setGoals] = useLocalStorageState<Goals>(GOALS_KEY, () => EMPTY_GOALS);
   const [expenseLines, setExpenseLines] = useLocalStorageState<FinanceLineItem[]>(EXPENSE_LINES_KEY, seedExpenseLines);
-  const [incomeLines, setIncomeLines] = useLocalStorageState<FinanceLineItem[]>(INCOME_LINES_KEY, () => []);
+  const [incomeLines, setIncomeLines] = useLocalStorageState<FinanceLineItem[]>(INCOME_LINES_KEY, seedIncomeLines);
+  // Ítems sueltos que solo existen en el mes en que se cargaron (no se repiten en los demás meses).
+  const [extraExpensesByMonth, setExtraExpensesByMonth] =
+    useLocalStorageState<Record<string, MonthExtraItem[]>>(EXTRA_EXPENSES_KEY, () => ({}));
+  const [extraIncomeByMonth, setExtraIncomeByMonth] =
+    useLocalStorageState<Record<string, MonthExtraItem[]>>(EXTRA_INCOME_KEY, () => ({}));
+
+  // Si en el futuro se suma una categoría fija nueva, aparece sola sin pisar lo ya cargado.
+  useEffect(() => {
+    setExpenseLines((prev) => ensureFixedCategories(prev, FIXED_EXPENSE_CATEGORIES, 'fx'));
+    setIncomeLines((prev) => ensureFixedCategories(prev, FIXED_INCOME_CATEGORIES, 'fi'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [view, setView] = useState<View>('dashboard');
   const [marketFilter, setMarketFilter] = useState<'all' | Market>('all');
@@ -165,32 +183,55 @@ export default function App() {
     setClients((prev) => prev.filter((c) => c.id !== id));
   }
 
-  // ---- Finanzas personales (grilla mensual) ----
+  // ---- Finanzas personales — categorías fijas (recurrentes, mes a mes) ----
   function setExpenseAmount(id: string, ym: string, value: number) {
     setExpenseLines((prev) => setLineAmount(prev, id, ym, value));
   }
-  function updateExpenseLine(id: string, patch: Partial<Pick<FinanceLineItem, 'label' | 'currency'>>) {
+  function setExpenseBudget(id: string, ym: string, value: number) {
+    setExpenseLines((prev) => setLineBudget(prev, id, ym, value));
+  }
+  function updateExpenseLine(id: string, patch: Partial<Pick<FinanceLineItem, 'currency'>>) {
     setExpenseLines((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-  }
-  function addExpenseLine() {
-    setExpenseLines((prev) => [...prev, { id: 'ex' + Date.now(), label: '', currency: 'ARS', fixed: false, amountsByMonth: {} }]);
-  }
-  function deleteExpenseLine(id: string) {
-    if (!window.confirm('¿Borrar este gasto?')) return;
-    setExpenseLines((prev) => prev.filter((it) => it.id !== id));
   }
   function setIncomeAmount(id: string, ym: string, value: number) {
     setIncomeLines((prev) => setLineAmount(prev, id, ym, value));
   }
-  function updateIncomeLine(id: string, patch: Partial<Pick<FinanceLineItem, 'label' | 'currency'>>) {
+  function updateIncomeLine(id: string, patch: Partial<Pick<FinanceLineItem, 'currency'>>) {
     setIncomeLines((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   }
-  function addIncomeLine() {
-    setIncomeLines((prev) => [...prev, { id: 'in' + Date.now(), label: '', currency: 'ARS', fixed: false, amountsByMonth: {} }]);
+
+  // ---- Finanzas personales — ítems sueltos, exclusivos del mes donde se cargan ----
+  function addExtraExpense(ym: string) {
+    setExtraExpensesByMonth((prev) => ({
+      ...prev,
+      [ym]: [...(prev[ym] ?? []), { id: 'exx' + Date.now(), label: '', currency: 'ARS', amount: 0 }],
+    }));
   }
-  function deleteIncomeLine(id: string) {
+  function updateExtraExpense(ym: string, id: string, patch: Partial<Omit<MonthExtraItem, 'id'>>) {
+    setExtraExpensesByMonth((prev) => ({
+      ...prev,
+      [ym]: (prev[ym] ?? []).map((it) => (it.id === id ? { ...it, ...patch } : it)),
+    }));
+  }
+  function deleteExtraExpense(ym: string, id: string) {
+    if (!window.confirm('¿Borrar este gasto?')) return;
+    setExtraExpensesByMonth((prev) => ({ ...prev, [ym]: (prev[ym] ?? []).filter((it) => it.id !== id) }));
+  }
+  function addExtraIncome(ym: string) {
+    setExtraIncomeByMonth((prev) => ({
+      ...prev,
+      [ym]: [...(prev[ym] ?? []), { id: 'inx' + Date.now(), label: '', currency: 'ARS', amount: 0 }],
+    }));
+  }
+  function updateExtraIncome(ym: string, id: string, patch: Partial<Omit<MonthExtraItem, 'id'>>) {
+    setExtraIncomeByMonth((prev) => ({
+      ...prev,
+      [ym]: (prev[ym] ?? []).map((it) => (it.id === id ? { ...it, ...patch } : it)),
+    }));
+  }
+  function deleteExtraIncome(ym: string, id: string) {
     if (!window.confirm('¿Borrar este ingreso?')) return;
-    setIncomeLines((prev) => prev.filter((it) => it.id !== id));
+    setExtraIncomeByMonth((prev) => ({ ...prev, [ym]: (prev[ym] ?? []).filter((it) => it.id !== id) }));
   }
 
   // ---- Spreadsheet import ----
@@ -300,17 +341,23 @@ export default function App() {
             operations={operations}
             expenseLines={expenseLines}
             incomeLines={incomeLines}
+            extraExpensesByMonth={extraExpensesByMonth}
+            extraIncomeByMonth={extraIncomeByMonth}
             onSetExpenseAmount={setExpenseAmount}
+            onSetExpenseBudget={setExpenseBudget}
             onUpdateExpenseLine={updateExpenseLine}
-            onAddExpenseLine={addExpenseLine}
-            onDeleteExpenseLine={deleteExpenseLine}
             onSetIncomeAmount={setIncomeAmount}
             onUpdateIncomeLine={updateIncomeLine}
-            onAddIncomeLine={addIncomeLine}
-            onDeleteIncomeLine={deleteIncomeLine}
+            onAddExtraExpense={addExtraExpense}
+            onUpdateExtraExpense={updateExtraExpense}
+            onDeleteExtraExpense={deleteExtraExpense}
+            onAddExtraIncome={addExtraIncome}
+            onUpdateExtraIncome={updateExtraIncome}
+            onDeleteExtraIncome={deleteExtraIncome}
           />
         )}
         {view === 'buscador' && <RadarView />}
+        {view === 'calendario' && <CalendarioView />}
       </div>
 
       {modal.open && modal.form && (
