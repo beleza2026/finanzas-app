@@ -321,12 +321,6 @@ export async function fetchF1(): Promise<F1Data> {
   return { nextRace, driverStandings, constructorStandings };
 }
 
-// --- Tenis ---------------------------------------------------------------------
-// No encontramos una API gratuita y estable (con CORS) para el ranking ATP en vivo —
-// los servicios que lo ofrecen son de pago o requieren scraping frágil. En vez de
-// mostrar datos inventados o desactualizados, se linkea a la fuente oficial.
-export const TENIS_RANKING_LINK = 'https://www.atptour.com/en/rankings/singles';
-
 // --- Noticias del sector inmobiliario ----------------------------------------
 
 export interface NewsItem {

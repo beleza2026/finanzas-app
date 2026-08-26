@@ -10,6 +10,13 @@ export type OperationStatus =
   | 'cobrada'
   | 'caido';
 
+/** One step of the closing checklist on an operation — free label, done/not done. */
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
 export interface Operation {
   id: string;
   name: string;
@@ -37,6 +44,8 @@ export interface Operation {
   actualAmount: number | null;
   /** Filled when status === 'cobrada'. */
   actualDate: string | null;
+  /** Optional — missing on older/sample operations; read through `getChecklist()`. */
+  checklist?: ChecklistItem[];
 }
 
 export interface Client {
@@ -56,8 +65,9 @@ export type SortField = 'probabilityPct' | 'expectedDate';
 export type SortDir = 'asc' | 'desc';
 export type CurrencyFilter = 'all' | Currency;
 
-/** Monthly income goal per currency — personal-use addition, not part of the original spec. */
-export type Goals = Record<Currency, number>;
+/** Income goals per currency, tracked separately for each period. */
+export type GoalPeriod = 'mensual' | 'trimestral' | 'anual';
+export type Goals = Record<GoalPeriod, Record<Currency, number>>;
 
 /** A new/edited operation while it's being drafted in the modal. */
 export type OperationDraft = Operation;

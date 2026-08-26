@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { Currency, CurrencyFilter, Market, Operation, OperationStatus, ProbScenario, SortDir, SortField } from '../lib/types';
 import {
-  fmtMoney, grossCommission, isOverdue, isUpcoming, MARKET_LABELS, netCommission, passesFilters, STATUS_LABELS,
-  TYPE_LABELS, weightedIncome,
+  fmtMoney, getChecklist, grossCommission, isOverdue, isUpcoming, MARKET_LABELS, netCommission, passesFilters,
+  STATUS_LABELS, TYPE_LABELS, weightedIncome,
 } from '../lib/calculations';
 
 interface Props {
@@ -108,6 +108,11 @@ export default function TableView({
                     {op.name}
                     {overdue && <span className="tag tag-accent" style={{ marginLeft: 6 }}>ATRASADA</span>}
                     {upcoming && <span className="tag tag-warning" style={{ marginLeft: 6 }}>PRÓXIMA</span>}
+                    {op.status !== 'cobrada' && op.status !== 'caido' && (() => {
+                      const list = getChecklist(op);
+                      const done = list.filter((c) => c.done).length;
+                      return <span className="tag" style={{ marginLeft: 6 }} title="Checklist de cierre">{done}/{list.length}</span>;
+                    })()}
                   </td>
                   <td>{op.ownerName || '—'}</td>
                   <td>{TYPE_LABELS[op.type]}</td>

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { TrendingUp, Target, Briefcase, AlertTriangle } from 'lucide-react';
-import type { Currency, Goals, Market, Operation, ProbScenario, RangeMonths } from '../lib/types';
+import type { Currency, GoalPeriod, Goals, Market, Operation, ProbScenario, RangeMonths } from '../lib/types';
 import {
-  addMonths, fmtMoney, isOverdue, monthLabel, netCommission, passesFilters, todayStr, weightedIncome, ymOf,
+  addMonths, fmtMoney, isOverdue, monthLabel, netCommission, passesFilters, quarterMonths, sumWeightedInMonths,
+  todayStr, weightedIncome, yearMonths, ymOf,
 } from '../lib/calculations';
 
 interface Props {
@@ -12,7 +13,61 @@ interface Props {
   currency: Currency;
   rangeMonths: RangeMonths;
   goals: Goals;
-  onSetGoal: (currency: Currency, value: number) => void;
+  onSetGoal: (period: GoalPeriod, currency: Currency, value: number) => void;
+}
+
+const GOAL_PERIODS: { key: GoalPeriod; label: string }[] = [
+  { key: 'mensual', label: 'Mes en curso' },
+  { key: 'trimestral', label: 'Trimestre en curso' },
+  { key: 'anual', label: 'Año en curso' },
+];
+
+function GoalRow({
+  label, currentValue, goalValue, currency, onSetGoal,
+}: {
+  label: string; currentValue: number; goalValue: number; currency: Currency; onSetGoal: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(goalValue || ''));
+  const [editing, setEditing] = useState(false);
+  const pct = goalValue > 0 ? Math.min(100, (currentValue / goalValue) * 100) : 0;
+  const barColor = pct >= 100 ? 'var(--color-success-600)' : 'var(--color-primary-600)';
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-600)', minWidth: 140 }}>{label}</span>
+        {editing ? (
+          <input
+            className="input"
+            type="number"
+            autoFocus
+            style={{ width: 120 }}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => { setEditing(false); onSetGoal(Number(draft) || 0); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+          />
+        ) : (
+          <button
+            className="btn btn-secondary"
+            style={{ padding: '5px 10px', fontSize: 12.5 }}
+            onClick={() => { setDraft(String(goalValue || '')); setEditing(true); }}
+          >
+            {goalValue > 0 ? fmtMoney(goalValue, currency) : 'Poné una meta →'}
+          </button>
+        )}
+        <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>
+          {fmtMoney(currentValue, currency)}
+          {goalValue > 0 && <> de {fmtMoney(goalValue, currency)} <span style={{ color: barColor }}>({pct.toFixed(0)}%)</span></>}
+        </span>
+      </div>
+      {goalValue > 0 && (
+        <div style={{ height: 8, background: 'var(--color-neutral-200)', marginTop: 6, borderRadius: 999, overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${pct}%`, background: barColor, transition: 'width 0.3s', borderRadius: 999 }} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function DashboardView({ operations, marketFilter, probMin, currency, rangeMonths, goals, onSetGoal }: Props) {
@@ -59,13 +114,19 @@ export default function DashboardView({ operations, marketFilter, probMin, curre
   const totalRealista = monthlySums.reduce((a, m) => a + m.real, 0);
 
   const currentMonthReal = monthlySums[0]?.real ?? 0;
-  const goalValue = goals[currency] || 0;
-  const goalPct = goalValue > 0 ? Math.min(100, (currentMonthReal / goalValue) * 100) : 0;
-
-  const [goalDraft, setGoalDraft] = useState(String(goalValue || ''));
-  const [editingGoal, setEditingGoal] = useState(false);
-
-  const goalBarColor = goalPct >= 100 ? 'var(--color-success-600)' : 'var(--color-primary-600)';
+  const currentQuarterReal = useMemo(
+    () => sumWeightedInMonths(filtered, currency, quarterMonths(today)),
+    [filtered, currency, today],
+  );
+  const currentYearReal = useMemo(
+    () => sumWeightedInMonths(filtered, currency, yearMonths(today)),
+    [filtered, currency, today],
+  );
+  const goalCurrentValues: Record<GoalPeriod, number> = {
+    mensual: currentMonthReal,
+    trimestral: currentQuarterReal,
+    anual: currentYearReal,
+  };
 
   return (
     <div>
@@ -95,46 +156,20 @@ export default function DashboardView({ operations, marketFilter, probMin, curre
         </div>
       </div>
 
-      <div
-        className="stat-card"
-        style={{
-          marginBottom: 'var(--space-5)',
-          '--stat-color-bg': goalPct >= 100 ? 'var(--color-success-100)' : 'var(--color-primary-100)',
-        } as React.CSSProperties}
-      >
-        <div className="card-kicker">Meta del mes en curso ({currency})</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>Objetivo:</span>
-          {editingGoal ? (
-            <input
-              className="input"
-              type="number"
-              autoFocus
-              style={{ width: 140 }}
-              value={goalDraft}
-              onChange={(e) => setGoalDraft(e.target.value)}
-              onBlur={() => { setEditingGoal(false); onSetGoal(currency, Number(goalDraft) || 0); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+      <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+        <div className="card-kicker" style={{ marginBottom: 'var(--space-3)' }}>Metas ({currency})</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {GOAL_PERIODS.map((p) => (
+            <GoalRow
+              key={p.key}
+              label={p.label}
+              currentValue={goalCurrentValues[p.key]}
+              goalValue={goals[p.key][currency] || 0}
+              currency={currency}
+              onSetGoal={(value) => onSetGoal(p.key, currency, value)}
             />
-          ) : (
-            <button
-              className="btn btn-secondary"
-              style={{ padding: '6px 12px' }}
-              onClick={() => { setGoalDraft(String(goalValue || '')); setEditingGoal(true); }}
-            >
-              {goalValue > 0 ? fmtMoney(goalValue, currency) : 'Poné una meta →'}
-            </button>
-          )}
-          <span style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 600 }}>
-            {fmtMoney(currentMonthReal, currency)}
-            {goalValue > 0 && <> de {fmtMoney(goalValue, currency)} <span style={{ color: goalBarColor }}>({goalPct.toFixed(0)}%)</span></>}
-          </span>
+          ))}
         </div>
-        {goalValue > 0 && (
-          <div style={{ height: 10, background: 'var(--color-neutral-200)', marginTop: 'var(--space-3)', borderRadius: 999, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${goalPct}%`, background: goalBarColor, transition: 'width 0.3s', borderRadius: 999 }} />
-          </div>
-        )}
       </div>
 
       <div className="card" style={{ marginBottom: 0 }}>

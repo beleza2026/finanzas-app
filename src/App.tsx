@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type {
-  Client, Currency, CurrencyFilter, FinanceLineItem, Goals, Market, MonthExtraItem, Operation, ProbScenario,
-  RangeMonths, SortDir, SortField, View,
+  Client, Currency, CurrencyFilter, FinanceLineItem, GoalPeriod, Goals, Market, MonthExtraItem, Operation,
+  ProbScenario, RangeMonths, SortDir, SortField, View,
 } from './lib/types';
 import { useLocalStorageState } from './lib/useLocalStorageState';
 import { sampleOperations } from './lib/sampleData';
 import { useContextData } from './lib/useContextData';
-import { derivedRentValue, isOverdue, isUpcoming, todayStr } from './lib/calculations';
+import { useTheme } from './lib/useTheme';
+import { derivedRentValue, isOverdue, isUpcoming, seedChecklist, todayStr } from './lib/calculations';
 import { buildClientsFromRows, parseSpreadsheet, type ColumnMap } from './lib/clientImport';
 import { exportToExcel } from './lib/exportExcel';
 import {
@@ -28,16 +29,22 @@ import FinanzasView from './components/FinanzasView';
 import RadarView from './components/RadarView';
 import CalendarioView from './components/CalendarioView';
 import OperationModal from './components/OperationModal';
+import BackupModal from './components/BackupModal';
+import CalculadoraModal from './components/CalculadoraModal';
 
 const OPS_KEY = 'pipeline_inmobiliario_ops_v1';
 const CLIENTS_KEY = 'pipeline_inmobiliario_clientes_v1';
-const GOALS_KEY = 'pipeline_inmobiliario_metas_v1';
+const GOALS_KEY = 'pipeline_inmobiliario_metas_v2';
 const EXPENSE_LINES_KEY = 'pipeline_inmobiliario_gastos_v3';
 const INCOME_LINES_KEY = 'pipeline_inmobiliario_ingresos_v3';
 const EXTRA_EXPENSES_KEY = 'pipeline_inmobiliario_gastos_extra_v1';
 const EXTRA_INCOME_KEY = 'pipeline_inmobiliario_ingresos_extra_v1';
 
-const EMPTY_GOALS: Goals = { ARS: 0, USD: 0 };
+const EMPTY_GOALS: Goals = {
+  mensual: { ARS: 0, USD: 0 },
+  trimestral: { ARS: 0, USD: 0 },
+  anual: { ARS: 0, USD: 0 },
+};
 
 interface ImportState {
   mapping: boolean;
@@ -66,6 +73,7 @@ function blankOperation(): Operation {
     note: '',
     actualAmount: null,
     actualDate: null,
+    checklist: seedChecklist(),
   };
 }
 
@@ -101,7 +109,10 @@ export default function App() {
   });
 
   const [importState, setImportState] = useState<ImportState>(EMPTY_IMPORT);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [calculadoraOpen, setCalculadoraOpen] = useState(false);
 
+  const { isDark, toggle: toggleTheme } = useTheme();
   const contextData = useContextData();
 
   const today = todayStr();
@@ -115,8 +126,8 @@ export default function App() {
     exportToExcel(operations, clients);
   }
 
-  function setGoal(cur: Currency, value: number) {
-    setGoals((prev) => ({ ...prev, [cur]: value }));
+  function setGoal(period: GoalPeriod, cur: Currency, value: number) {
+    setGoals((prev) => ({ ...prev, [period]: { ...prev[period], [cur]: value } }));
   }
 
   // ---- Operations CRUD ----
@@ -262,7 +273,15 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Nav view={view} onChangeView={setView} onExport={handleExport} />
+      <Nav
+        view={view}
+        onChangeView={setView}
+        onExport={handleExport}
+        onOpenBackup={() => setBackupOpen(true)}
+        onOpenCalculadora={() => setCalculadoraOpen(true)}
+        isDarkMode={isDark}
+        onToggleTheme={toggleTheme}
+      />
 
       <div style={{ display: 'flex', padding: 'var(--space-3) var(--space-5)', borderBottom: '2px solid var(--color-divider)', background: 'var(--color-primary-100)' }}>
         <SearchBar
@@ -369,6 +388,8 @@ export default function App() {
           onCancel={closeModal}
         />
       )}
+      {backupOpen && <BackupModal onClose={() => setBackupOpen(false)} />}
+      {calculadoraOpen && <CalculadoraModal onClose={() => setCalculadoraOpen(false)} />}
     </div>
   );
 }

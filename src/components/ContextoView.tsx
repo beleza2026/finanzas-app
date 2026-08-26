@@ -1,5 +1,5 @@
 import type { ContextDataState } from '../lib/useContextData';
-import { TABLA_ANUAL_LINK, TENIS_RANKING_LINK, F1_FALLBACK_LINK } from '../lib/contextData';
+import { TABLA_ANUAL_LINK, F1_FALLBACK_LINK } from '../lib/contextData';
 
 interface Props {
   data: ContextDataState;
@@ -171,31 +171,18 @@ export default function ContextoView({ data }: Props) {
         )}
       </div>
 
-      <div className="dash-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-4)' }}>
-        <div className="card">
-          <div className="card-kicker">Tenis — Ranking ATP</div>
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 13 }}>
-              No encontramos una fuente gratuita y estable para traer el ranking en vivo (top 10 + mejores argentinos)
-              sin exponer una API paga o un scraper frágil.
-            </span>
-            <a href={TENIS_RANKING_LINK} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>Ver ranking ATP oficial ↗</a>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-kicker">Noticias del sector inmobiliario</div>
-          {news.loading && <div className="card-body">Cargando…</div>}
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {news.data.map((n, i) => (
-              <a key={i} href={n.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, lineHeight: 1.3, display: 'block' }}>
-                {n.title}
-              </a>
-            ))}
-            {!news.loading && (
-              <span style={{ fontSize: 11, color: 'var(--color-neutral-700)', marginTop: 4 }}>{news.sourceLabel}</span>
-            )}
-          </div>
+      <div className="card">
+        <div className="card-kicker">Noticias del sector inmobiliario</div>
+        {news.loading && <div className="card-body">Cargando…</div>}
+        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {news.data.map((n, i) => (
+            <a key={i} href={n.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, lineHeight: 1.3, display: 'block' }}>
+              {n.title}
+            </a>
+          ))}
+          {!news.loading && (
+            <span style={{ fontSize: 11, color: 'var(--color-neutral-700)', marginTop: 4 }}>{news.sourceLabel}</span>
+          )}
         </div>
       </div>
     </div>

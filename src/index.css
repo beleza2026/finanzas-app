@@ -70,6 +70,104 @@
   --shadow-lg: 0 12px 32px rgba(30, 27, 46, 0.18);
 }
 
+/* Dark theme — same token names, dark-appropriate values. Applies automatically by OS
+   preference (prefers-color-scheme) unless the user picked an explicit theme (data-theme),
+   which always wins. Brand elements with white text baked in (nav bar, primary buttons,
+   active segment/tab) keep their literal violet — see below — instead of tracking these
+   tokens, since a saturated "brand" background with white text shouldn't change by theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #14121f;
+    --color-surface: #1e1a2c;
+    --color-text: #efeaf9;
+
+    --color-primary-100: #2c1f52;
+    --color-primary-200: #3d2a74;
+    --color-primary-300: #55399e;
+    --color-primary-400: #8668e8;
+    --color-primary-500: #9a7cf2;
+    --color-primary-600: #ab91f7;
+    --color-primary-700: #c9b8fb;
+    --color-primary-800: #e0d6fd;
+
+    --color-secondary-100: #113541;
+    --color-secondary-500: #22d3ee;
+    --color-secondary-600: #5fe0f5;
+    --color-secondary-700: #9aecfa;
+
+    --color-success-100: #0f3324;
+    --color-success-600: #34d399;
+    --color-success-700: #6ee7b7;
+
+    --color-warning-100: #3a2a0d;
+    --color-warning-600: #fbbf46;
+    --color-warning-700: #fcd34d;
+
+    --color-danger-100: #3a1414;
+    --color-danger-600: #f87171;
+    --color-danger-700: #fca5a5;
+
+    --color-info-100: #12264a;
+    --color-info-600: #60a5fa;
+    --color-info-700: #93c5fd;
+
+    --color-neutral-100: #241f34;
+    --color-neutral-200: #332c49;
+    --color-neutral-300: #453c62;
+    --color-neutral-400: #635683;
+    --color-neutral-500: #8a7ea8;
+    --color-neutral-600: #ab9fc4;
+    --color-neutral-700: #c9bfdc;
+    --color-neutral-800: #e0d9ee;
+    --color-neutral-900: #f4f1fa;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #14121f;
+  --color-surface: #1e1a2c;
+  --color-text: #efeaf9;
+
+  --color-primary-100: #2c1f52;
+  --color-primary-200: #3d2a74;
+  --color-primary-300: #55399e;
+  --color-primary-400: #8668e8;
+  --color-primary-500: #9a7cf2;
+  --color-primary-600: #ab91f7;
+  --color-primary-700: #c9b8fb;
+  --color-primary-800: #e0d6fd;
+
+  --color-secondary-100: #113541;
+  --color-secondary-500: #22d3ee;
+  --color-secondary-600: #5fe0f5;
+  --color-secondary-700: #9aecfa;
+
+  --color-success-100: #0f3324;
+  --color-success-600: #34d399;
+  --color-success-700: #6ee7b7;
+
+  --color-warning-100: #3a2a0d;
+  --color-warning-600: #fbbf46;
+  --color-warning-700: #fcd34d;
+
+  --color-danger-100: #3a1414;
+  --color-danger-600: #f87171;
+  --color-danger-700: #fca5a5;
+
+  --color-info-100: #12264a;
+  --color-info-600: #60a5fa;
+  --color-info-700: #93c5fd;
+
+  --color-neutral-100: #241f34;
+  --color-neutral-200: #332c49;
+  --color-neutral-300: #453c62;
+  --color-neutral-400: #635683;
+  --color-neutral-500: #8a7ea8;
+  --color-neutral-600: #ab9fc4;
+  --color-neutral-700: #c9bfdc;
+  --color-neutral-800: #e0d9ee;
+  --color-neutral-900: #f4f1fa;
+}
+
 * { box-sizing: border-box; }
 
 html, body, #root { height: 100%; }
@@ -94,7 +192,8 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 700; letter-spac
   display: flex;
   align-items: center;
   padding: var(--space-3) var(--space-5);
-  background: linear-gradient(100deg, var(--color-primary-700), var(--color-primary-600) 55%, var(--color-secondary-600));
+  /* Literal, not tokens: the nav bar is a fixed brand element, same in both themes. */
+  background: linear-gradient(100deg, #6d28d9, #7c3aed 55%, #0891b2);
   color: #fff;
 }
 .nav-brand {
@@ -124,7 +223,7 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 700; letter-spac
   transition: background 0.15s, color 0.15s;
 }
 .nav-tab:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-.nav-tab.active { background: #fff; color: var(--color-primary-700); box-shadow: var(--shadow-sm); }
+.nav-tab.active { background: #fff; color: #6d28d9; box-shadow: var(--shadow-sm); }
 
 .nav-action {
   display: inline-flex;
@@ -161,13 +260,14 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 700; letter-spac
 .btn:hover { background: var(--color-neutral-100); }
 .btn:active { transform: translateY(1px); }
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-primary-600), var(--color-primary-700));
+  /* Literal, not tokens: same violet in both themes — see .nav comment above. */
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
   border-color: transparent;
   color: #fff;
   box-shadow: var(--shadow-sm);
 }
 .btn-primary:hover {
-  background: linear-gradient(135deg, var(--color-primary-600), var(--color-primary-700));
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
   box-shadow: var(--shadow-md);
   filter: brightness(1.05);
 }
@@ -256,7 +356,7 @@ textarea.input { resize: vertical; font-family: var(--font-body); }
   transition: background 0.15s, color 0.15s;
 }
 .seg-opt:last-child { border-right: none; }
-.seg-opt.active { background: var(--color-primary-600); color: #fff; }
+.seg-opt.active { background: #7c3aed; color: #fff; }
 .seg-opt:not(.active):hover { background: var(--color-primary-100); }
 
 /* ---- Card ---- */
@@ -363,7 +463,7 @@ textarea.input { resize: vertical; font-family: var(--font-body); }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--stat-color, var(--color-primary-600));
   margin-bottom: 10px;
   box-shadow: var(--shadow-sm);

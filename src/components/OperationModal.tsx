@@ -1,5 +1,6 @@
+import { CheckCircle2, Circle } from 'lucide-react';
 import type { Market, Operation, OperationStatus, OperationType } from '../lib/types';
-import { fmtMoney, grossCommission, netCommission, weightedIncome } from '../lib/calculations';
+import { fmtMoney, getChecklist, grossCommission, netCommission, weightedIncome } from '../lib/calculations';
 
 interface Props {
   isNew: boolean;
@@ -13,6 +14,12 @@ export default function OperationModal({ isNew, form, onChange, onSave, onCancel
   const isAlquiler = form.type === 'alquiler';
   const isCobrada = form.status === 'cobrada';
   const title = isNew ? 'Nueva operación' : (form.name || 'Detalle de operación');
+  const checklist = getChecklist(form);
+  const checklistDone = checklist.filter((c) => c.done).length;
+
+  function toggleChecklistItem(id: string) {
+    onChange({ checklist: checklist.map((c) => (c.id === id ? { ...c, done: !c.done } : c)) });
+  }
 
   return (
     <div className="dialog-backdrop">
@@ -126,6 +133,33 @@ export default function OperationModal({ isNew, form, onChange, onSave, onCancel
             <span>Comisión bruta: <strong>{fmtMoney(grossCommission(form), form.currency)}</strong></span>
             <span>Comisión neta (tuya): <strong>{fmtMoney(netCommission(form), form.currency)}</strong></span>
             <span>Ingreso ponderado: <strong style={{ color: 'var(--color-secondary-700)' }}>{fmtMoney(weightedIncome(form), form.currency)}</strong></span>
+          </div>
+
+          <div style={{ gridColumn: '1 / -1' }}>
+            <div className="hr" style={{ margin: 'var(--space-2) 0 var(--space-3)' }} />
+            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>Checklist de cierre</span>
+              <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600, color: 'var(--color-neutral-600)' }}>
+                {checklistDone}/{checklist.length}
+              </span>
+            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+              {checklist.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleChecklistItem(item.id)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none',
+                    padding: '2px 0', cursor: 'pointer', textAlign: 'left', font: 'inherit',
+                    color: item.done ? 'var(--color-success-700)' : 'var(--color-text)',
+                  }}
+                >
+                  {item.done ? <CheckCircle2 size={17} color="var(--color-success-600)" /> : <Circle size={17} color="var(--color-neutral-400)" />}
+                  <span style={{ fontSize: 14, textDecoration: item.done ? 'line-through' : 'none' }}>{item.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="dialog-actions">

@@ -1,4 +1,7 @@
-import { LayoutDashboard, Table2, History, Globe, Users, Wallet, Compass, CalendarDays, Download, LogOut, Building2 } from 'lucide-react';
+import {
+  LayoutDashboard, Table2, History, Globe, Users, Wallet, Compass, CalendarDays,
+  Download, LogOut, Building2, Sun, Moon, DatabaseBackup, Calculator,
+} from 'lucide-react';
 import type { View } from '../lib/types';
 
 const TABS: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
@@ -17,9 +20,15 @@ interface Props {
   onChangeView: (v: View) => void;
   onSignOut?: () => void;
   onExport?: () => void;
+  onOpenBackup: () => void;
+  onOpenCalculadora: () => void;
+  isDarkMode: boolean;
+  onToggleTheme: () => void;
 }
 
-export default function Nav({ view, onChangeView, onSignOut, onExport }: Props) {
+export default function Nav({
+  view, onChangeView, onSignOut, onExport, onOpenBackup, onOpenCalculadora, isDarkMode, onToggleTheme,
+}: Props) {
   return (
     <div className="nav" style={{ justifyContent: 'space-between' }}>
       <div className="nav-brand">
@@ -40,12 +49,23 @@ export default function Nav({ view, onChangeView, onSignOut, onExport }: Props) 
             </button>
           );
         })}
+        <button className="nav-action" style={{ marginLeft: 8 }} onClick={onOpenCalculadora} title="Calculadora rápida de comisión">
+          <Calculator size={15} />
+          Calculadora
+        </button>
+        <button className="nav-action" onClick={onOpenBackup} title="Backup y restauración de datos">
+          <DatabaseBackup size={15} />
+          Backup
+        </button>
         {onExport && (
-          <button className="nav-action" style={{ marginLeft: 8 }} onClick={onExport}>
+          <button className="nav-action" onClick={onExport}>
             <Download size={15} />
             Exportar
           </button>
         )}
+        <button className="nav-action" onClick={onToggleTheme} title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+          {isDarkMode ? <Sun size={15} /> : <Moon size={15} />}
+        </button>
         {onSignOut && (
           <button className="nav-action" onClick={onSignOut}>
             <LogOut size={15} />

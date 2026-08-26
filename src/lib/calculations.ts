@@ -1,4 +1,4 @@
-import type { Currency, Market, Operation, OperationStatus, OperationType } from './types';
+import type { ChecklistItem, Currency, Market, Operation, OperationStatus, OperationType } from './types';
 
 export const MONTHS_ES = [
   'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
@@ -96,6 +96,50 @@ export function isUpcoming(
   if (!['en_curso', 'negociacion', 'reservado'].includes(op.status)) return false;
   if (!op.expectedDate || op.expectedDate < today) return false;
   return op.expectedDate <= addDays(today, days);
+}
+
+/** Los 3 meses ('YYYY-MM') del trimestre calendario que contiene `today`. */
+export function quarterMonths(today: string = todayStr()): string[] {
+  const [y, m] = today.slice(0, 7).split('-').map(Number);
+  const qStart = Math.floor((m - 1) / 3) * 3 + 1;
+  return [0, 1, 2].map((i) => `${y}-${String(qStart + i).padStart(2, '0')}`);
+}
+
+/** Los 12 meses ('YYYY-MM') del año calendario que contiene `today`. */
+export function yearMonths(today: string = todayStr()): string[] {
+  const y = today.slice(0, 4);
+  return Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+}
+
+/** Ingreso ponderado (realista) de las operaciones cuya fecha estimada cae en `months`, en `currency`. */
+export function sumWeightedInMonths(operations: Operation[], currency: Currency, months: string[]): number {
+  const set = new Set(months);
+  return operations.reduce((acc, o) => {
+    if (o.currency !== currency || o.status === 'caido') return acc;
+    const ym = ymOf(o.expectedDate);
+    if (!ym || !set.has(ym)) return acc;
+    return acc + weightedIncome(o);
+  }, 0);
+}
+
+// ---- Checklist de cierre ------------------------------------------------------
+
+export const DEFAULT_CHECKLIST_LABELS = [
+  'Reserva firmada',
+  'Boleto / contrato firmado',
+  'Documentación completa',
+  'Certificado de dominio / libre deuda',
+  'Escritura / cierre',
+  'Comisión cobrada',
+];
+
+export function seedChecklist(): ChecklistItem[] {
+  return DEFAULT_CHECKLIST_LABELS.map((label, i) => ({ id: 'chk' + i, label, done: false }));
+}
+
+/** Older/sample operations may not have a checklist yet — this always returns a usable one. */
+export function getChecklist(op: Pick<Operation, 'checklist'>): ChecklistItem[] {
+  return op.checklist && op.checklist.length ? op.checklist : seedChecklist();
 }
 
 /** Market + probability-scenario filter shared across dashboard/table/histórico. */
